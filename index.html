@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MES速查">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>MES 速查手册 · 生产班组长版</title>
+<style>
+:root{
+  --bg:#eef2f7; --card:#fff; --ink:#0f172a; --ink2:#334155; --muted:#7b8794;
+  --line:#e4eaf2; --brand:#2563eb; --brand-d:#1d4ed8; --sky:#0ea5e9;
+  --warn:#f59e0b; --ok:#10b981; --bad:#e11d48; --purple:#7c3aed;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(74px + env(safe-area-inset-bottom));
+}
+.app{max-width:760px;margin:0 auto}
+button{font-family:inherit;cursor:pointer}
+
+/* ---------- header ---------- */
+#hdr{
+  position:sticky;top:0;z-index:40;color:#fff;
+  background:linear-gradient(135deg,#1e3a8a 0%,#1d4ed8 45%,#0b83c9 100%);
+  padding:calc(9px + env(safe-area-inset-top)) 16px 11px;
+  box-shadow:0 10px 24px -14px rgba(29,78,216,.95);
+}
+#hdr .brand{display:flex;align-items:center;gap:9px}
+#hdr .logo{
+  width:26px;height:26px;border-radius:8px;flex:0 0 auto;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.5px;
+}
+#hdr h1{font-size:16.5px;margin:0;font-weight:650;letter-spacing:.4px}
+#hdr .sub{font-size:10.5px;opacity:.78;margin-left:auto;text-align:right;line-height:1.35}
+.searchbox{position:relative;margin-top:10px}
+.searchbox svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:#8a95a4;fill:none;stroke-width:2}
+.searchbox input{
+  width:100%;height:41px;border:0;border-radius:12px;outline:none;
+  padding:0 70px 0 42px;font-size:14.5px;color:var(--ink);background:#fff;
+  box-shadow:0 1px 2px rgba(15,23,42,.12);
+}
+.searchbox input::placeholder{color:#9aa5b3}
+#clearQ{
+  position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  border:0;background:#eef2f7;color:#5b6675;border-radius:8px;font-size:12px;
+  padding:5px 9px;display:none;
+}
+#clearQ.show{display:block}
+
+/* ---------- layout ---------- */
+main{padding:14px 14px 26px}
+.view{display:none}
+.view.on{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section.seg{margin:0 0 18px}
+.seg-h{display:flex;align-items:center;gap:8px;margin:0 2px 9px}
+.seg-h b{font-size:14.5px;font-weight:700;letter-spacing:.2px}
+.seg-h i{flex:0 0 auto;width:3px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--brand),var(--sky))}
+.seg-h em{font-style:normal;font-size:11px;color:var(--muted);margin-left:auto}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:13px 14px;margin-bottom:10px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 22px -20px rgba(15,23,42,.35);
+}
+.card.tight{padding:11px 13px}
+
+/* hero */
+.hero{
+  background:linear-gradient(140deg,#ffffff 0%,#f7fbff 100%);
+  border:1px solid #dce8f7;border-radius:20px;padding:16px 16px 14px;margin-bottom:16px;
+  box-shadow:0 12px 30px -24px rgba(29,78,216,.75);
+}
+.hero h2{margin:0 0 6px;font-size:17px;letter-spacing:.3px}
+.hero p{margin:0;font-size:13.5px;color:var(--ink2);line-height:1.66}
+.hero p b{color:var(--brand-d)}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.qtile{
+  border:1px solid var(--line);background:#fff;border-radius:13px;padding:11px 11px 10px;
+  text-align:left;display:flex;gap:9px;align-items:flex-start;
+}
+.qtile:active{transform:scale(.985)}
+.qtile .ic{
+  width:29px;height:29px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex:0 0 auto;
+  background:#eef4ff;
+}
+.qtile span{display:block;font-size:13px;font-weight:620;line-height:1.35}
+.qtile small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+
+/* feature list */
+.feat{display:flex;gap:11px;padding:11px 2px;border-bottom:1px dashed var(--line)}
+.feat:last-child{border-bottom:0}
+.feat .ic{width:30px;height:30px;flex:0 0 auto;border-radius:10px;background:#eef4ff;display:grid;place-items:center;font-size:15px}
+.feat b{display:block;font-size:14px}
+.feat span{font-size:12.5px;color:#55636f;line-height:1.55}
+
+/* chips */
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;border:1px solid var(--line);background:#fff;color:#4a5567;
+  border-radius:999px;padding:6px 13px;font-size:12.5px;white-space:nowrap;
+}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;box-shadow:0 6px 14px -8px rgba(37,99,235,.9)}
+
+/* tags */
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:6px;line-height:1.6;font-weight:600;white-space:nowrap}
+.t-smt{background:#e8f1ff;color:#1d4ed8}
+.t-dip{background:#f1eafe;color:#6d28d9}
+.t-new{background:#e6f8ef;color:#067a55}
+.t-bat{background:#e3f6f7;color:#0e7490}
+.t-asm{background:#fdf0e3;color:#b45309}
+.t-box{background:#fdeaf3;color:#be185d}
+.t-pal{background:#eaeafd;color:#4338ca}
+.t-all{background:#eef1f5;color:#4b5563}
+.t-wt{background:#fef3c7;color:#92400e}
+.t-lim{background:#fff4e5;color:#b45309;border:1px solid #fde3bf}
+.t-note{background:#eef6ff;color:#1e5fbf}
+
+/* timeline */
+.tl{margin:2px 0 0}
+.tl .step{display:flex;gap:11px;position:relative;padding:0 0 13px}
+.tl .step:last-child{padding-bottom:2px}
+.tl .step::before{
+  content:"";position:absolute;left:13px;top:26px;bottom:0;width:2px;
+  background:linear-gradient(180deg,#dbe6f5,#eef2f7);
+}
+.tl .step:last-child::before{display:none}
+.tl .dot{
+  flex:0 0 auto;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+  font-size:11.5px;font-weight:700;color:#fff;background:var(--brand);
+  box-shadow:0 0 0 3px #eef4ff;z-index:1;
+}
+.tl .dot.chk{background:var(--purple)}
+.tl .dot.rep{background:var(--bad)}
+.tl .dot.end{background:var(--ok)}
+.tl .body{padding-top:3px;min-width:0}
+.tl .body b{font-size:13.8px;font-weight:620;display:block;line-height:1.45}
+.tl .body small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+
+/* accordion item */
+.item{border:1px solid var(--line);background:#fff;border-radius:14px;margin-bottom:9px;overflow:hidden}
+.item.open{border-color:#cfdcf0;box-shadow:0 10px 24px -22px rgba(29,78,216,.7)}
+.ih{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;background:none;border:0;padding:12px 13px}
+.ih .t{flex:1;min-width:0}
+.ih .t b{font-size:14px;font-weight:640;line-height:1.42;display:block}
+.ih .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.ih .caret{flex:0 0 auto;width:18px;height:18px;margin-top:2px;stroke:#9aa5b3;fill:none;stroke-width:2.2;transition:transform .2s}
+.item.open .caret{transform:rotate(90deg);stroke:var(--brand)}
+.ib{display:none;padding:0 13px 13px;font-size:13.3px;color:var(--ink2)}
+.item.open .ib{display:block;animation:fade .18s ease}
+.ib .row{display:flex;gap:8px;padding:7px 0;border-top:1px solid #f1f5f9}
+.ib .row:first-child{border-top:0}
+.ib .k{flex:0 0 auto;width:52px;font-size:11.5px;color:var(--muted);padding-top:2px}
+.ib .v{flex:1;min-width:0}
+.ib .v b{font-weight:620}
+.code{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.8px;line-height:1.6;
+  background:#f7f9fc;border:1px solid #e8eef7;border-radius:9px;padding:8px 9px;color:#3d4a5c;
+  word-break:break-all;white-space:pre-wrap;
+}
+.pathline{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12.5px;color:#3f4c5c}
+.pathline .p{background:#f2f6fd;border:1px solid #e3ecfa;border-radius:7px;padding:2px 7px;font-weight:600;color:#1e5fbf}
+.pathline .arr{color:#b6c2d1;font-size:10px}
+ul.bul{margin:5px 0 0;padding-left:17px}
+ul.bul li{margin:2px 0;line-height:1.6}
+.kv-bad{color:var(--bad);font-weight:650}
+.kv-ok{color:#047857;font-weight:650}
+.copybtn{
+  border:1px solid #dbe6f5;background:#f7faff;color:#1e5fbf;border-radius:8px;
+  font-size:11.5px;padding:3px 9px;margin-left:auto;
+}
+.copybtn:active{background:#e8f1ff}
+
+/* callout */
+.callout{
+  border-radius:13px;padding:11px 13px;font-size:12.8px;line-height:1.62;margin-bottom:10px;
+  border:1px solid #fde3bf;background:#fffaf1;color:#7a4a08;
+}
+.callout.blue{border-color:#d8e7fb;background:#f4f9ff;color:#1e4e8c}
+.callout .k{display:block;font-weight:700;font-size:13px;margin-bottom:2px}
+.warnlist li{margin:3px 0}
+
+/* stat row */
+.stats{display:flex;gap:8px;margin-bottom:14px}
+.stat{flex:1;background:#fff;border:1px solid var(--line);border-radius:13px;padding:9px 10px;text-align:center}
+.stat b{display:block;font-size:17px;color:var(--brand-d);line-height:1.2}
+.stat span{font-size:10.5px;color:var(--muted)}
+
+/* search results */
+.res{display:flex;gap:10px;padding:11px 12px;background:#fff;border:1px solid var(--line);border-radius:13px;margin-bottom:8px;text-align:left;width:100%}
+.res .rt{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#fff;background:#94a3b8;border-radius:6px;padding:2px 6px;height:19px;line-height:15px;margin-top:1px}
+.res .rt.e{background:var(--bad)} .res .rt.r{background:var(--brand)} .res .rt.q{background:var(--purple)} .res .rt.f{background:#0891b2} .res .rt.o{background:#64748b}
+.res .rb{flex:1;min-width:0}
+.res .rb b{display:block;font-size:13.6px;font-weight:620;line-height:1.4}
+.res .rb small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+mark{background:#fff2b8;color:inherit;border-radius:3px;padding:0 1px}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:34px 10px;line-height:1.8}
+.empty b{display:block;font-size:15px;color:var(--ink2);margin-bottom:5px}
+
+/* tabbar */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbar .inner{max-width:760px;margin:0 auto;display:flex}
+.tab{flex:1;border:0;background:none;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#8b97a6;font-size:10.5px;font-weight:600}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--brand-d)}
+.tab.on .lbl{font-weight:750}
+.foot{text-align:center;font-size:11px;color:#9aa5b3;padding:16px 12px 6px;line-height:1.8}
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,100%{box-shadow:0 1px 2px rgba(15,23,42,.04)}30%{box-shadow:0 0 0 3px rgba(37,99,235,.35)}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header id="hdr">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 6h6v6H4z"/><path d="M14 6h6v6h-6z"/><path d="M4 16h6v4H4z"/><path d="M14 16h6v4h-6z"/></svg></div>
+    <h1>MES 速查手册</h1>
+    <div class="sub">生产班组长版<br>培训教材精简</div>
+  </div>
+  <div class="searchbox">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" autocomplete="off" placeholder="搜报错 / 报表 / 工序，例：钢网、WIP">
+    <button id="clearQ">清除</button>
+  </div>
+</header>
+
+<main>
+  <div id="v-home" class="view on"></div>
+  <div id="v-flow" class="view"></div>
+  <div id="v-query" class="view"></div>
+  <div id="v-report" class="view"></div>
+  <div id="v-error" class="view"></div>
+  <div id="v-search" class="view"></div>
+</main>
+
+<nav class="tabbar">
+  <div class="inner">
+    <button class="tab on" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
+      <span class="lbl">首页</span>
+    </button>
+    <button class="tab" data-tab="flow">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3.5" width="6.5" height="6" rx="1.6"/><rect x="14.5" y="14.5" width="6.5" height="6" rx="1.6"/><path d="M9.5 6.5h5a2 2 0 0 1 2 2v6"/></svg>
+      <span class="lbl">流程</span>
+    </button>
+    <button class="tab" data-tab="query">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+      <span class="lbl">查询</span>
+    </button>
+    <button class="tab" data-tab="report">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 15.5V11M12 15.5V8M16 15.5v-3"/></svg>
+      <span class="lbl">报表</span>
+    </button>
+    <button class="tab" data-tab="error">
+      <svg viewBox="0 0 24 24"><path d="M12 3.5l9 16H3z"/><path d="M12 9.5v4.5M12 17.2v.2"/></svg>
+      <span class="lbl">报错</span>
+    </button>
+  </div>
+</nav>
+</div>
+
+<script>
+/* =========================================================
+   数据层：全部来自《生产班组长MES知识培训教材 2025.2.13》
+   ========================================================= */
+const D = {};
+
+D.overview = {
+  lead: 'MES（制造执行系统）是车间的数据中枢：把<b>计划、上料、过站、检测、维修、包装</b>每一步都记录进系统。出了问题能追到人、机、料、时间；班组每天的动作，最终都会落在 MES 里。',
+  items: [
+    {ic:'📈', t:'实时数据采集与分析', d:'通过传感器、PLC 实时采集电压、压力、速度等参数并快速分析，保证过程稳定。'},
+    {ic:'📅', t:'生产计划与管理', d:'按订单、产能、设备状态编制计划，生产中动态调整，确保按时完成。'},
+    {ic:'🎯', t:'生产过程监控与控制', d:'实时监控各工序参数，出现异常立即报警，提醒操作人员处理。'},
+    {ic:'🛡️', t:'质量管理', d:'实时采集尺寸、重量、外观等质量数据，超差报警，可报表追溯分析。'},
+    {ic:'🔧', t:'设备辅料管理', d:'钢网、治具、刮刀、锡膏等辅料的上线监控与数据追溯。'},
+    {ic:'🔗', t:'信息集成与协同', d:'信息中枢：车间与供应链信息共享，数据双向推送到管理层。'},
+    {ic:'💰', t:'提高效率、降低成本', d:'减少漏站与返工，稳定品质，提升交付与竞争力。'}
+  ]
+};
+
+D.flows = [
+  {
+    id:'pcba', name:'PCBA 制造全流程', tag:'SMT + DIP',
+    intro:'从注册释放一路扫到 PCBA 包装。绿色 PASS 才可往下走，任何一个检验站 Fail 都要送维修。',
+    segs:[
+      {name:'SMT · 第一面', steps:[
+        {n:'注册或释放', t:'start', d:'工单注册 / SN 释放，SN 编码必须核对无误'},
+        {n:'SPI1', t:'chk', d:'锡膏检测'},
+        {n:'回流1'},
+        {n:'贴片1'},
+        {n:'AOI1', t:'chk', d:'Fail → 维修'},
+        {n:'第一面外观检查', t:'chk', d:'Fail → 维修'}
+      ]},
+      {name:'SMT · 第二面', steps:[
+        {n:'SPI2', t:'chk'},
+        {n:'贴片2'},
+        {n:'回流2'},
+        {n:'AOI2', t:'chk', d:'Fail → 维修'},
+        {n:'第二面外观检查', t:'chk', d:'Fail → 维修'}
+      ]},
+      {name:'DIP 段', steps:[
+        {n:'DIP-投入'},
+        {n:'CNTL\\DCDC 装配'},
+        {n:'DIP-目检', t:'chk'},
+        {n:'功能测试', t:'chk', d:'Fail → 维修，维修 OK 回目检复测'}
+      ]},
+      {name:'后段', steps:[
+        {n:'三防'},
+        {n:'PCBA 包装', t:'end'}
+      ]}
+    ],
+    loop:'AOI1 / 第一面外观 / AOI2 / 第二面外观 / 功能测试 判 <b>Fail</b> → 送「<b>维修</b>」；维修完成后回原工序重新过站，PASS 才可继续。'
+  },
+  {
+    id:'zh', name:'组包装制造 MES 流程', tag:'电池包 + 整机 + 包装',
+    intro:'电池包段做完进入整机装配与测试，再终测、装箱、称重、抽检、装栈板。每一站 Fail 都进「组装维修」。',
+    segs:[
+      {name:'电池包段', steps:[
+        {n:'电芯分选', t:'start'},
+        {n:'ZH-电池绑下支架'},
+        {n:'ZH-电芯入支架'},
+        {n:'极性测试', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-电池绑下支架'},
+        {n:'ZH-电池包点焊', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-电池包组装', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-BMS 测试', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-电池包老化', t:'chk', d:'Fail → 组装维修'}
+      ]},
+      {name:'整机装配与测试', steps:[
+        {n:'ZH-前加工合并', d:'PSDR 绑定 MPPT'},
+        {n:'ZH-半成品装配', d:'PSDR、电池包、PD 装配'},
+        {n:'ZH-功能测试', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-整机功能IO测试-1', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-整机功能IO测试-2', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-裸机放电', t:'chk', d:'Fail → 组装维修'}
+      ]},
+      {name:'终测与包装', steps:[
+        {n:'ZH-功能终测IO测试-1', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-功能终测IO测试-2', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-功能终测IO测试-3', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-装箱', d:'需先过「ZH-配件盒称重」PASS'},
+        {n:'ZH-成品称重'},
+        {n:'ZH-QA 抽检', t:'chk', d:'Fail → 组装维修'},
+        {n:'ZH-装栈板', t:'end'}
+      ]}
+    ],
+    loop:'任一站 Fail → 「<b>组装维修</b>」；维修 PASS 后回原工序复测，PASS 才可继续。装箱前必须先完成<b>配件盒称重</b>。'
+  }
+];
+
+D.prep = {
+  deadline:'两个时间点千万别忘：<b>包装段提前 4 小时</b>告知技术员制作打印模板；<b>上线前 10 分钟</b>把工单号与 SN 信息给到 MES 技术员。',
+  warnings:[
+    'SN 编码时一定要仔细确认 SN 内容是否正确，一旦 SN 错误上线生产，返工极其浪费时间。',
+    '技术员在释放工单前一定要对 SN 内容进行核对，不可漏检查。',
+    '制作打印模板以及释放排产工单都需要一定时间，对应信息应提前知会对应技术员。'
+  ],
+  groups:[
+    {name:'电池包 / 组装段', when:'上线前 10 分钟给信息', steps:[
+      {who:'班组长', n:'按客户条码规则进行条码编码'},
+      {who:'班组长', n:'台账记录：对应工单 + 已编好的 SN 及范围，防止重码'},
+      {who:'班组长', n:'上线前 10 分钟，把工单号、SN 编码及范围提供给 MES 技术员'},
+      {who:'技术员', n:'核对 SN 码内容，在系统中建立对应编码的 SN 释放规则'},
+      {who:'技术员', n:'把该编码的配件编码与对应工序提前绑定'},
+      {who:'技术员', n:'维护该编码所有测试工序的可测试次数'},
+      {who:'技术员', n:'找到对应工单进行 SN 释放'},
+      {who:'技术员', n:'释放 OK 后进行工单排产'},
+      {who:'班组', n:'开始正常扫描', t:'end'}
+    ]},
+    {name:'包装段', when:'计划确定后提前 4 小时告知', steps:[
+      {who:'班组长', n:'按计划提前 4 小时告知技术员：提前制作打印模板，并送首件给品质确认'},
+      {who:'班组长', n:'上线前 10 分钟，把工单号提供给 MES 技术员'},
+      {who:'技术员', n:'把该编码的配件编码与对应工序提前绑定'},
+      {who:'技术员', n:'维护该编码所有测试工序的可测试次数'},
+      {who:'技术员', n:'把该编码的标签绑定到对应工序'},
+      {who:'技术员', n:'维护该编码的标签打印信息及对应规则函数'},
+      {who:'技术员', n:'找到对应工单进行 SN 释放'},
+      {who:'技术员', n:'维护产品净重、毛重等打印信息'},
+      {who:'技术员', n:'释放 OK 后进行工单排产'},
+      {who:'班组', n:'开始正常扫描', t:'end'}
+    ]}
+  ]
+};
+
+D.howto = [
+  {
+    id:'hw-sn', title:'查这个 SN 走到哪了 / 哪站 NG', sub:'条码状态查询 · 最常用',
+    path:['生产管理','产品追溯','产品基础信息查询'],
+    steps:['在「序列号/客户序列号」框内输入（或扫码枪扫入）要查的 SN，点「查询」。',
+           '系统显示该 SN 的基础信息 + 已生产流程的 PASS / NG 记录。',
+           '看最新一条「状态」：PASS 表示过了，NG 说明停在这一站，需处理后再过站。'],
+    see:['当前工序、状态（PASS / NG）、线别、工单号、员工','过站时间、产品编码、资源（设备）','整条生产历史：从 Release/Start 到每个工序的过站记录'],
+    tip:'只想确认「这个 SN 现在在哪一步、卡在哪」——用它最快。'
+  },
+  {
+    id:'hw-info', title:'要查得更全：物料、装配、包装、维修', sub:'信息中心查询 · 慢但全',
+    path:['生产管理','产品追溯','信息中心'],
+    steps:['进入「信息中心」，在序列号项输入 SN，点「查询」。',
+           '页面同时给出生产相关信息、物料信息、组装装配信息、包装信息、流程信息、拼版信息、不良维修信息。'],
+    see:['产品生产相关信息','物料信息 / 组装装配信息','包装信息 / 流程信息 / 拼版信息','不良维修信息'],
+    tip:'比「产品基础信息查询」慢，但关联信息最全。要追溯用料、装配关系、包装或维修记录时用它。'
+  },
+  {
+    id:'hw-load', title:'报错「物料超 15 分钟未核对」怎么处理', sub:'SMT 物料上料核对',
+    path:['PDA登录','生产管理','SMT物料上料核对'],
+    steps:['选择对应产线与机台。',
+           '扫描插槽号，再扫描对应的 GRN 条码。',
+           '相符 → 自动 PASS；与实际不符 → 系统自动报错，需重新核对。',
+           '列表里的物料要<b>全部核对完成</b>，才能正常扫描过站。'],
+    see:['用于品质核对 SMT 已上料的物料','核对通过后才能恢复过站'],
+    tip:'该工单路由工序设置了物料核对强制限制，有物料超 15 分钟未核对，系统会直接拦住不让过站。'
+  }
+];
+
+D.reports = [
+  {id:'r-h01', code:'H01', name:'过站统计', g:'生产报表', path:['BI中心','生产报表','H01过站统计'],
+   what:'按工单或编码批量查询在对应工序的过站数量（SN 状态批量查询）。',
+   filters:['起始时间','工单号','产品编号','工序','线别','工厂','是否返工过站'], lim:'≤ 1 个月'},
+  {id:'r-h05', code:'H05', name:'手插上料记录', g:'生产报表', path:['BI中心','生产报表','H05手插上料记录'],
+   what:'查询对应工单或物料编码的手插上料记录、上料时间与具体条码 GRN。',
+   filters:['起始时间','工单号','物料条码','物料编码'], lim:'≤ 3 个月'},
+  {id:'r-h07', code:'H07', name:'包装历史记录', g:'生产报表', path:['BI中心','生产报表','H07包装历史记录'],
+   what:'按时间范围或整栈板查询包装成栈板的 SN 详情数据。',
+   filters:['起始时间','卡通箱号','产品SN'], lim:'≤ 1 个月'},
+  {id:'r-h08', code:'H08', name:'SMT上料核对数量', g:'生产报表', path:['BI中心','生产报表','H02过站统计（按整月）'],
+   what:'按月份、工厂、工序查询整月所有工序（或单个工序）的全部过站数量。',
+   filters:['时间（月份）','工厂','工序'], lim:'≤ 1 个月',
+   caveat:'注：教材中该页标题为 H08，标注功能路径写作「H02过站统计（按整月）」，实操以菜单实际名称为准。'},
+  {id:'r-p02', code:'P02', name:'WIP 统计', g:'生产报表', path:['BI中心','生产报表','P02 WIP统计报表'],
+   what:'查工单在线 WIP 的 SN 状态分布；点蓝色数量数字可下钻看详细 SN。',
+   filters:['起始时间','工单号码','产品编号','线别','工序'], lim:'≤ 1 个月'},
+  {id:'r-p03', code:'P03', name:'WIP 明细', g:'生产报表', path:['BI中心','生产报表','P03 WIP明细表'],
+   what:'在线 WIP 的 SN 当前工序状态详细展示（明细到每一颗 SN）。',
+   filters:['起始时间','工单号码','产品编码','线别','工序','客户序号','箱号','栈板号'], lim:'≤ 1 个月'},
+  {id:'r-p04', code:'P04', name:'生产统计', g:'生产报表', path:['BI中心','生产报表','P04生产统计表'],
+   what:'查生产工单的投入数、产出数与对应不良数。',
+   filters:['起始时间','类型','工单','产品编码','工厂'], lim:'≤ 1 个月'},
+  {id:'r-p05', code:'P05', name:'生产过站明细', g:'生产报表', path:['BI中心','生产报表','P06生产过站明细表'],
+   what:'查详细 SN 或详细工单对应的过站明细记录。',
+   filters:['起始时间','工单号','产品编码','工序','线别','序列号','箱号','工厂'], lim:'≤ 1 个月',
+   caveat:'注：教材中该页标题为 P05，标注功能路径写作「P06生产过站明细表」，以菜单实际名称为准。'},
+  {id:'r-p08', code:'P08', name:'组装明细', g:'生产报表', path:['BI中心','生产报表','P08组装明细报表'],
+   what:'查主件绑定记录、子件绑定记录详情（系统内子件 SN 绑定关系）。',
+   filters:['起始时间','工单号','产品编码','工序','线别','序列号','子序列号','子序列号产品名称'], lim:'≤ 1 个月'},
+  {id:'r-p09', code:'P09', name:'包装明细', g:'生产报表', path:['BI中心','生产报表','P09包装明细报表'],
+   what:'查包装栈板的包装详情数据与包装日期时间。',
+   filters:['起始时间','工单号','产品编码','工序','线别','序列号','箱号','栈板号'], lim:'≤ 3 个月'},
+  {id:'r-p11', code:'P11', name:'称重查询', g:'生产报表', path:['BI中心','生产报表','称重查询报表'],
+   what:'追溯对应 SN 的称重过站历史数据。',
+   filters:['起始时间','工单号','产品编码','序列号'], lim:'≤ 3 个月'},
+
+  {id:'r-rep', code:'维修', name:'维修明细报表', g:'维修报表', path:['BI中心','维修报表','维修明细报表'],
+   what:'查对应 SN 的送修记录、维修记录与维修人。',
+   filters:['起始时间','工单号','产品编码','操作工序','产品条码','线别','维修人员'], lim:'≤ 1 个月'},
+
+  {id:'r-cell', code:'其他', name:'电芯分选记录', g:'其他报表', path:['BI中心','其他报表','电芯分选记录'],
+   what:'查电芯分选记录及对应分选数值。',
+   filters:['资源名称','SN','Isdelete'], lim:'—',
+   caveat:'Isdelete 只填 0 或 1：电芯多次分选时，最新数据会覆盖原数据，<b>1 = 已被覆盖</b>，<b>0 = 未被覆盖的当前数据</b>。'},
+
+  {id:'r-a01', code:'A01', name:'电芯分选绑定', g:'PACK相关', path:['BI中心','PACK相关报表','A01电芯分选绑定'],
+   what:'查电芯绑定的主件与子件绑定关系。',
+   filters:['起始时间','工单号','产品编码','主SN','子SN'], lim:'≤ 3 个月'},
+  {id:'r-age', code:'老化', name:'电池包老化测试记录', g:'PACK相关', path:['BI中心','PACK相关报表','电池包老化测试记录报表'],
+   what:'查瑞能老化设备的电池包测试过站数据及测试数据。',
+   filters:['起始时间','工单号','产品编码','电池包条码','设备编码'], lim:'—',
+   caveat:'PACK 车间瑞能老化专用报表。'},
+  {id:'r-asm2', code:'组装', name:'组装明细（非系统子件）', g:'PACK相关', path:['BI中心','PACK相关报表','组装明细报表（非系统子件）'],
+   what:'查系统主件 SN 与非系统子件 SN 的绑定关系。',
+   filters:['起始时间','工单号','产品编码','工序','线别','序列号','子序列号'], lim:'—',
+   caveat:'只记录「系统主件 + 非系统子件」；系统主件与系统子件的绑定关系不在这张表，要去 P08 组装明细报表查。'},
+  {id:'r-p41', code:'P41', name:'载板码绑定 SN 记录', g:'PACK相关', path:['BI中心','PACK相关报表','栈板码绑定SN记录报表'],
+   what:'查 SN 与载板码（栈板码）的绑定记录。',
+   filters:['起始时间','载板码','SN'], lim:'—'},
+  {id:'r-p42v', code:'P42', name:'电压电容上传记录', g:'PACK相关', path:['BI中心','PACK相关报表','电压电容上传记录报表'],
+   what:'查 PACK 车间电压检测工序的电压、电容测试值。',
+   filters:['起始时间','工单号','产品编码','工序','SN'], lim:'—'},
+  {id:'r-p42t', code:'P42', name:'扭力值上传记录', g:'PACK相关', path:['BI中心','PACK相关报表','扭力值上传记录报表'],
+   what:'查 PACK 车间智能电批的扭力值数据。',
+   filters:['起始时间','工单号','产品编码','工序','SN'], lim:'—'}
+];
+
+D.errors = [
+  {id:'e1', scene:'prep', t:'钢网没扫描上线（T 面）', scope:'SMT',
+   msg:'R6HHD9210001:工单(01.HW20211355-2)在线别(SMT-3)上没有进行[T面]钢网上线,请检查钢网！ 序号过站失败',
+   cause:'生产工单的钢网没有扫描上线。',
+   fix:'选择对应的生产工单，用正确的钢网条码扫描上线。'},
+  {id:'e2', scene:'prep', t:'刮刀没扫描上线（T 面）', scope:'SMT',
+   msg:'R6HHD9210001:工单(01.HW20211355-2)在线别(SMT-3)上没有进行[T面]刮刀上线,请检查刮刀！ 序号过站失败',
+   cause:'生产工单的刮刀没有扫描上线。',
+   fix:'选择对应的生产工单，用正确的刮刀条码扫描上线。'},
+  {id:'e27', scene:'prep', t:'工单有物料超 15 分钟未核对', scope:'SMT',
+   msg:'该工单有物料超15分钟未核对，请先完成物料核对。',
+   cause:'该工单的路由工序设置了「物料核对强制限制」，有物料超 15 分钟未核对，系统直接报错拦住过站。',
+   fix:'PDA登录 → 生产管理 → SMT物料上料核对：选择产线与机台，扫描插槽号 + 对应 GRN，相符自动 PASS、不符报错；列表物料全部核对完成即可正常扫描过站。'},
+  {id:'e9', scene:'prep', t:'未完成上料验证 / 未开拉', scope:'SMT、新能源',
+   msg:'R6HHD9210002:请先进行上料验证，并确定[ZH-装箱]开拉！[uspUnitComplete] 序号过站失败',
+   cause:'生产工单没有完成上料，也没有确认开拉。',
+   fix:'先完成上料验证，并确认开拉后再过站。'},
+
+  {id:'e3', scene:'pass', t:'漏过站：下一工序应为 SMT-贴片-T', scope:'SMT',
+   msg:'扫描工序错误！SN[R8BHD5050721]已经过工序[SMT-SPI-T],下一工序应为[SMT-贴片-T][uspCheckRouter]',
+   cause:'SMT-贴片-T 工序漏扫描过站。',
+   fix:'退回 SMT-贴片-T 工序扫描过站。'},
+  {id:'e4', scene:'pass', t:'该序号已在【SMT路由】完成生产 · 重复扫描', scope:'SMT',
+   msg:'D1B1HD9H0014705:该序号已在【SMT路由】路由完成生产！[uspCheckSerialNumber]',
+   cause:'重复扫描（也可能是重码）。',
+   fix:'确认是否重复扫描，并确认是否存在重码。'},
+  {id:'e6', scene:'pass', t:'DIP 大板过站完成 · 没先扫产品条码', scope:'DIP',
+   msg:'R6HHD6216220:该序号已在【DIP路由大板过站】路由完成生产！[uspCheckSerialNumber]',
+   cause:'没有扫描产品条码就直接扫了半成品。',
+   fix:'先扫描产品条码通过后，再扫描半成品。'},
+  {id:'e7', scene:'pass', t:'半成品未生产完成（应过 DIP-功能测试）', scope:'DIP',
+   msg:'该部件未完成生产!扫描工序错误！SN[D1BHD6062135]已经过工序[DIP-目检],下一工序应为[DIP-功能测试]',
+   cause:'半成品还没有生产完成。',
+   fix:'退回 DIP-功能测试扫描过站。'},
+  {id:'e10', scene:'pass', t:'上站过站结果 NG，不能过站', scope:'SMT、DIP、新能源',
+   msg:'D1S1HD9K0000053:该序号上站过站结果为NG,不能过站！[uspCheckSerialNumber]',
+   cause:'维修后没有扫描维修过站。',
+   fix:'退回至维修，确认是否已维修并扫描维修过站。'},
+  {id:'e14', scene:'pass', t:'漏扫描：下一工序应为 ZH-MPPT装配', scope:'所有',
+   msg:'扫描工序错误！SN[D5EBZ5HD8260756]已经过工序[ZH-半成品装配],下一工序应为[ZH-MPPT装配]',
+   cause:'ZH-MPPT 装配漏扫描。',
+   fix:'退回 ZH-MPPT 装配重新扫描过站。'},
+
+  {id:'e5', scene:'sn', t:'SMT 已完工 · 没转工单到 DIP', scope:'SMT、DIP',
+   msg:'D1B1HD9H0014705:该序号已在【SMT路由】路由完成生产！[uspCheckSerialNumber]',
+   cause:'该条码没有转工单至 DIP 工单路由。',
+   fix:'退回「转工单」工序扫描过站。'},
+  {id:'e8', scene:'sn', t:'未找到序号信息（系统无此 SN）', scope:'所有',
+   msg:'D1S1HE9F0003362:未找到序号信息！[uspCheckSerialNumber]',
+   cause:'条码在系统中不存在（SN 打错、扫错或漏建）。',
+   fix:'核对 SN 码是否正确和完整；如完全正确，通知技术确认处理。'},
+  {id:'e15', scene:'sn', t:'转工单时查询不到工单号', scope:'SMT、DIP、新能源',
+   msg:'转工单时查询不到工单号',
+   cause:'该工单还没有进行工单排产。',
+   fix:'把工单号提供给技术，技术完成生产计划排产后即可查询到。'},
+  {id:'e17', scene:'sn', t:'当前工单已达最大计划生产数量', scope:'SMT、DIP、新能源',
+   msg:'R6HHD9210001：当前工单已达到最大计划生产数量！',
+   cause:'当前生产数量已大于工单排产数量。',
+   fix:'检查工单是否已生产完工；检查排产数量与工单数量是否一致；确认后联系技术处理。'},
+  {id:'e29', scene:'sn', t:'未维护该产品工位的离线条码规则', scope:'所有',
+   msg:'请先维护该产品，工位的离线条码规则。',
+   cause:'该产品编码未在系统中维护对应的掩码规则。',
+   fix:'联系技术员设定对应产品的离线条码规则。'},
+
+  {id:'e11', scene:'asm', t:'未找到与该组装工序关联的装配明细', scope:'DIP、新能源',
+   msg:'D5JHD9180030:未找到与该组装工序关联的装配明细!',
+   cause:'该产品没有绑定部件。',
+   fix:'通知技术在「工序物料BOM → 工序列表」里按 BOM 绑定部件关系。'},
+  {id:'e12', scene:'asm', t:'需先在物料BOM维护工序与物料关系', scope:'电池包、组装、装箱',
+   msg:'D2HHD9150028请先在物料BOM中维护好当前工序与物料之间的关系',
+   cause:'半成品与产品没有组装关系。',
+   fix:'通过 BOM 确认是否用错半成品；若半成品正确，通知技术人员处理。'},
+  {id:'e13', scene:'asm', t:'扫描部件已被组装', scope:'DIP、新能源',
+   msg:'D1B1HD8S00001扫描部件已被组装',
+   cause:'该半成品已经组装过。',
+   fix:'用组装明细报表查该半成品是否装配在当前产品条码上；不是则联系技术确认。'},
+  {id:'e16', scene:'asm', t:'物料与工单BOM无关联', scope:'SMT、DIP、新能源',
+   msg:'R6NHD6037133：未找到扫描物料与工单BOM的关联信息，请先维护物料与工单BOM信息！',
+   cause:'该条码的产品料号在工单 BOM 中不存在，或工单选择错误。',
+   fix:'选择正确的工单号；若工单号正确，及时联系技术人员确认。'},
+  {id:'e22', scene:'asm', t:'该部件未完成生产（子件流程没走完）', scope:'DIP、新能源',
+   msg:'该部件未完成生产。',
+   cause:'该子件的配件生产流程还没有走完。',
+   fix:'查询子件 SN 生产流程是否走完；若存在漏过站，退回对应车间重新过站。'},
+
+  {id:'e18', scene:'pack', t:'请先扫码包装箱条码', scope:'装栈板',
+   msg:'D5ABZ5HD9230041:请先扫码包装箱条码！[uspGetPackNumberBySNToMK]',
+   cause:'未设置包装号打印。',
+   fix:'联系技术设置处理。'},
+  {id:'e19', scene:'pack', t:'产品工单与包装箱内工单不一致', scope:'装栈板',
+   msg:'D5ABZ5HD9230046:扫描的产品工单与包装箱内的产品工单不一致！[uspCollectPackSNToMK]',
+   cause:'该产品未设置允许混工单装栈板（一般情况下包装栈板是允许工单混装的）。',
+   fix:'联系技术做 MES 设置处理。'},
+  {id:'e20', scene:'pack', t:'产品与包装箱内产品不一致（混型号）', scope:'装栈板',
+   msg:'M3ABZ5HD9230001:扫描的产品与包装箱内的产品不一致！[uspCollectPackSNToMK]',
+   cause:'不同型号的产品被扫到同一个栈板上。',
+   fix:'把该产品挑出——不允许混型号装栈板。'},
+  {id:'e21', scene:'pack', t:'不是 IE 浏览器无法打印', scope:'装箱、装栈板',
+   msg:'系统检测到你当前使用的不是IE浏览器无法进行打印，打印插件暂时只支持IE内核，请使用IE浏览器来打印',
+   cause:'当前使用的不是 IE 浏览器。',
+   fix:'改用 IE 浏览器即可恢复打印。'},
+  {id:'e26', scene:'pack', t:'本机没有安装打印插件', scope:'装箱、装栈板',
+   msg:'系统检测到您本地计算机没有安装打印插件',
+   cause:'电脑没有安装打印插件。',
+   fix:'联系技术安装打印插件、打印软件及标签模板。'},
+  {id:'e28', scene:'pack', t:'未找到产品关联的包装箱设定', scope:'装箱、装栈板',
+   msg:'未找到产品关联的包装箱设定。',
+   cause:'扫描的 SN 对应产品编码，未在系统中设定对应的产品包装箱设定。',
+   fix:'联系技术员对该产品编码设定相关包装箱内容。'},
+
+  {id:'e23', scene:'weight', t:'重量不在产品预设范围内', scope:'DIP、新能源',
+   msg:'当前重量为（625.3g），不在产品PJH-5003401010设置的重量范围（615g-625g）内！',
+   cause:'产品重量超过产品预设重量范围。',
+   fix:'检查产品是否有配件多放或异物掉落在产品箱内；若无异常，通知技术员略微修改重量控制范围。'},
+  {id:'e24', scene:'weight', t:'未找到当前工位电子秤参数', scope:'DIP、新能源',
+   msg:'未找到当前工位设置的电子秤参数信息，请先维护！',
+   cause:'未连接到电子秤，没有信息。',
+   fix:'点击左侧「电子秤参数设置」，选择对应的 COM 串口并输入固定的设置参数，最后点击保存。'},
+  {id:'e30', scene:'weight', t:'未维护产品称重范围', scope:'所有',
+   msg:'未找到产品【01.5009702003】设置的称重范围，请先维护重量范围。',
+   cause:'该 SN 的产品编码未在系统中设置对应的称重范围。',
+   fix:'联系技术员设定对应产品的称重范围。'},
+
+  {id:'e25', scene:'account', t:'登录失败，此用户被锁定', scope:'所有',
+   msg:'登录失败，此用户被锁定。',
+   cause:'密码输错多次，导致账户被锁定。',
+   fix:'输入密码时一定要仔细；若意外被锁，联系技术人员解锁即可。'},
+  {id:'e31', scene:'account', t:'该序号已被 QHold 冻结', scope:'所有',
+   msg:'该序号K12001221718119已被QHold。',
+   cause:'此 SN 已被 QHold 功能冻结锁定，无法在其他工序正常扫描过站。',
+   fix:'联系品质确认为何锁定此 SN；若无异常，由品质人员解锁。'}
+];
+
+D.scenes = [
+  {k:'all', n:'全部'},
+  {k:'prep', n:'上线上料'},
+  {k:'pass', n:'过站漏扫'},
+  {k:'sn', n:'SN与工单'},
+  {k:'asm', n:'组装绑定'},
+  {k:'pack', n:'包装栈板'},
+  {k:'weight', n:'称重'},
+  {k:'account', n:'账号冻结'}
+];
+D.reportTabs = [{k:'all',n:'全部'},{k:'生产报表',n:'生产报表'},{k:'维修报表',n:'维修报表'},{k:'其他报表',n:'其他'},{k:'PACK相关',n:'PACK相关'}];
+
+/* =========================================================
+   工具函数
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const SCOPE_CLS = {'SMT':'t-smt','DIP':'t-dip','新能源':'t-new','电池包':'t-bat','组装':'t-asm','装箱':'t-box','装栈板':'t-pal','所有':'t-all'};
+function scopeTags(sc){
+  return String(sc).split('、').map(x=>x.trim()).filter(Boolean)
+    .map(x=>'<span class="tag '+(SCOPE_CLS[x]||'t-all')+'">'+esc(x)+'</span>').join(' ');
+}
+function pathHtml(p){
+  return '<span class="pathline">'+p.map(x=>'<span class="p">'+esc(x)+'</span>').join('<span class="arr">›</span>')+'</span>';
+}
+function hl(text,q){
+  let out = esc(text);
+  if(!q) return out;
+  const safe = q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  try{ out = out.replace(new RegExp('('+safe+')','gi'),'<mark>$1</mark>'); }catch(e){}
+  return out;
+}
+function copyText(txt,btn){
+  const orig = btn.textContent;
+  let ok = false;
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly','');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, txt.length);
+    ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+  }catch(e){ ok = false; }
+  if(ok){
+    btn.textContent = '已复制 ✓';
+    setTimeout(()=>{ btn.textContent = orig; }, 1600);
+  }else{
+    const code = btn.parentElement.querySelector('.code');
+    if(code && window.getSelection){
+      const r = document.createRange(); r.selectNodeContents(code);
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+    btn.textContent = '已选中，长按复制';
+    setTimeout(()=>{ btn.textContent = orig; if(window.getSelection) window.getSelection().removeAllRanges(); }, 2800);
+  }
+}
+
+/* =========================================================
+   首页
+   ========================================================= */
+function renderHome(){
+  const o = D.overview;
+  let h = '';
+  h += '<div class="hero">'
+     + '<h2>上线前后照这个顺序走</h2>'
+     + '<p>'+o.lead+'</p>'
+     + '<div class="qgrid">'
+     + '<button class="qtile" data-go="flow"><span class="ic">🧭</span><span>上线前准备<small>4 小时 / 10 分钟节点</small></span></button>'
+     + '<button class="qtile" data-go="query"><span class="ic">🔍</span><span>查 SN 状态<small>这个条码到哪一步</small></span></button>'
+     + '<button class="qtile" data-go="report"><span class="ic">📊</span><span>报表怎么查<small>19 张报表速查</small></span></button>'
+     + '<button class="qtile" data-go="error"><span class="ic">🚨</span><span>报错急救<small>31 条报错对照</small></span></button>'
+     + '</div></div>';
+
+  h += '<div class="stats">'
+     + '<div class="stat"><b>2</b><span>大制造流程</span></div>'
+     + '<div class="stat"><b>3</b><span>个查询动作</span></div>'
+     + '<div class="stat"><b>19</b><span>张报表</span></div>'
+     + '<div class="stat"><b>31</b><span>条报错</span></div>'
+     + '</div>';
+
+  h += '<section class="seg"><div class="seg-h"><i></i><b>MES 到底管什么</b><em>先明白它能帮你什么</em></div><div class="card">';
+  o.items.forEach((it,i)=>{
+    h += '<div class="feat" data-item="ov'+i+'"><div class="ic">'+it.ic+'</div><div><b>'+it.t+'</b><span>'+it.d+'</span></div></div>';
+  });
+  h += '</div></section>';
+
+  h += '<section class="seg"><div class="seg-h"><i></i><b>找技术帮忙时这样说</b><em>说清 5 件事，一次搞定</em></div>'
+     + '<div class="card"><div class="callout blue" style="margin:0"><span class="k">报障模板（照着填）</span>'
+     + '① SN 条码 &nbsp;② 工单号 &nbsp;③ 线别 / 工位 &nbsp;④ 当前工序 &nbsp;⑤ 报错原文（截图或复制）<br>'
+     + '再说一句「我已经做了哪些操作」，技术能直接定位。</div></div></section>';
+
+  h += '<section class="seg"><div class="seg-h"><i></i><b>用得更顺</b><em>装到手机主屏</em></div>'
+     + '<div class="card tight"><div class="callout" style="margin:0"><span class="k">像 App 一样随手查</span>'
+     + '手机浏览器打开本文件 → 菜单选「添加到主屏幕」，之后点图标即可全屏使用；<b>不需要联网</b>，车间没信号也能查。</div></div></section>';
+
+  h += '<div class="foot">内容来源：《生产班组长MES知识培训教材 2025.2.13》（编写：陈鹏）<br>本页为培训资料精简整理，操作以现场系统菜单为准</div>';
+  $('#v-home').innerHTML = h;
+  $('#v-home').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(b.dataset.go));
+}
+
+/* =========================================================
+   流程页
+   ========================================================= */
+function renderFlow(){
+  let h = '';
+  // 上线前准备
+  h += '<section class="seg"><div class="seg-h"><i></i><b>① 上线前准备</b><em>生产前必须做完</em></div>';
+  h += '<div class="callout"><span class="k">两个时间节点</span>'+D.prep.deadline+'</div>';
+  h += '<div class="card tight"><ul class="bul warnlist" style="margin:0;padding-left:16px">'
+     + D.prep.warnings.map(w=>'<li>'+esc(w)+'</li>').join('') + '</ul></div>';
+  D.prep.groups.forEach(g=>{
+    h += '<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
+       + '<b style="font-size:14.5px">'+esc(g.name)+'</b><span class="tag t-note" style="margin-left:auto">'+esc(g.when)+'</span></div>';
+    h += '<div class="tl">';
+    g.steps.forEach((s,i)=>{
+      const cls = s.t==='end' ? 'end' : (s.who==='技术员' ? '' : '');
+      h += '<div class="step"><div class="dot '+cls+'">'+(i+1)+'</div><div class="body">'
+         + '<b>'+esc(s.n)+'</b>'
+         + '<small>'+(s.who==='技术员'?'<span class="tag t-dip">技术员</span>':'<span class="tag t-smt">班组长</span>')+'</small>'
+         + '</div></div>';
+    });
+    h += '</div></div>';
+  });
+  h += '</section>';
+
+  // 制造流程
+  D.flows.forEach((f,fi)=>{
+    h += '<section class="seg"><div class="seg-h"><i></i><b>'+ (fi===0?'② ':'③ ') + esc(f.name)+'</b><em>'+esc(f.tag)+'</em></div>';
+    h += '<div class="card tight" style="padding:11px 13px"><div style="font-size:13px;color:#4b5a6b">'+esc(f.intro)+'</div></div>';
+    f.segs.forEach(sg=>{
+      h += '<div class="card"><div style="display:flex;align-items:center;gap:7px;margin-bottom:9px">'
+         + '<span style="width:3px;height:13px;border-radius:2px;background:linear-gradient(180deg,#2563eb,#0ea5e9)"></span>'
+         + '<b style="font-size:13.6px;letter-spacing:.2px">'+esc(sg.name)+'</b></div><div class="tl">';
+      sg.steps.forEach((s,i)=>{
+        const cls = s.t==='chk'?'chk':(s.t==='end'?'end':'');
+        const lb = s.t==='chk'?'<span class="tag t-dip">检验</span> ':'';
+        h += '<div class="step"><div class="dot '+cls+'">'+(s.t==='end'?'✓':(i+1))+'</div><div class="body">'
+           + '<b>'+lb+esc(s.n)+'</b>'
+           + (s.d?'<small>'+esc(s.d)+'</small>':'')
+           + '</div></div>';
+      });
+      h += '</div></div>';
+    });
+    h += '<div class="callout"><span class="k">返修规则</span>'+f.loop+'</div>';
+    h += '</section>';
+  });
+  h += '<div class="foot">流程顺序按培训教材示意图整理 · 检验站 Fail 一律进维修</div>';
+  $('#v-flow').innerHTML = h;
+}
+
+/* =========================================================
+   查询页
+   ========================================================= */
+function renderQuery(){
+  let h = '<section class="seg"><div class="seg-h"><i></i><b>三个最常用查询</b><em>点开看操作步骤</em></div>';
+  D.howto.forEach((it,i)=>{
+    h += '<div class="item" data-item="'+it.id+'">'
+       + '<button class="ih" data-toggle><div class="t"><b>'+(i+1)+'. '+esc(it.title)+'</b>'
+       + '<div class="meta"><span class="tag t-note">'+esc(it.sub)+'</span></div></div>'
+       + '<svg class="caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'
+       + '<div class="ib">'
+       + '<div class="row"><div class="k">路径</div><div class="v">'+pathHtml(it.path)+'</div></div>'
+       + '<div class="row"><div class="k">步骤</div><div class="v"><ul class="bul">'+it.steps.map(s=>'<li>'+s+'</li>').join('')+'</ul></div></div>'
+       + '<div class="row"><div class="k">能看到</div><div class="v"><ul class="bul">'+it.see.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div></div>'
+       + '<div class="row"><div class="k">提示</div><div class="v">'+esc(it.tip)+'</div></div>'
+       + '</div></div>';
+  });
+  h += '</section>';
+  h += '<section class="seg"><div class="seg-h"><i></i><b>怎么选</b></div><div class="card tight">'
+     + '<div class="feat" style="border:0;padding:4px 0"><div class="ic">⚡</div><div><b>只要知道到哪一步</b><span>用「产品基础信息查询」，快。</span></div></div>'
+     + '<div class="feat" style="border:0;padding:4px 0"><div class="ic">🧾</div><div><b>要查用料、装配、包装、维修</b><span>用「信息中心」，慢但全。</span></div></div>'
+     + '</div></section>';
+  $('#v-query').innerHTML = h;
+  bindAcc();
+}
+
+/* =========================================================
+   报表页
+   ========================================================= */
+let reportTab = 'all';
+function renderReport(){
+  let h = '<div class="callout"><span class="k">通用铁律：必须带筛选条件</span>'
+        + '这些报表数据量都很大，<b>至少填 1 个筛选条件</b>，且日期不超过标注的天数范围，否则系统会卡死。标 <span class="tag t-lim">≤ 1 个月</span> / <span class="tag t-lim">≤ 3 个月</span> 的就是查询时间上限。</div>';
+  h += '<div class="chips" id="repChips">'+D.reportTabs.map(t=>
+     '<button class="chip'+(reportTab===t.k?' on':'')+'" data-rt="'+t.k+'">'+t.n+'</button>').join('')+'</div>';
+  h += '<section class="seg"><div class="seg-h"><i></i><b>BI 中心报表速查</b><em>点开看路径与筛选</em></div>';
+  D.reports.filter(r=>reportTab==='all'||r.g===reportTab).forEach(r=>{
+    h += '<div class="item" data-item="'+r.id+'">'
+       + '<button class="ih" data-toggle><div class="t"><b>'+esc(r.code)+' · '+esc(r.name)+'</b>'
+       + '<div class="meta">'+(r.lim!=='—'?'<span class="tag t-lim">数据量 '+esc(r.lim)+'</span>':'')
+       + '<span class="tag t-note">'+esc(r.g)+'</span></div></div>'
+       + '<svg class="caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'
+       + '<div class="ib">'
+       + '<div class="row"><div class="k">路径</div><div class="v">'+pathHtml(r.path)+'</div></div>'
+       + '<div class="row"><div class="k">能查</div><div class="v">'+esc(r.what)+'</div></div>'
+       + '<div class="row"><div class="k">筛选</div><div class="v">'+r.filters.map(f=>'<span class="tag t-all" style="margin:0 4px 4px 0">'+esc(f)+'</span>').join('')+'</div></div>'
+       + (r.caveat?'<div class="row"><div class="k">注意</div><div class="v" style="color:#9a5b09">'+r.caveat+'</div></div>':'')
+       + (r.lim!=='—'?'<div class="row"><div class="k">限制</div><div class="v">至少 1 个筛选条件，日期不超过 <b>'+esc(r.lim)+'</b>，否则易卡顿。</div></div>':'')
+       + '</div></div>';
+  });
+  h += '</section><div class="foot">共 '+D.reports.length+' 张报表 · 菜单名以现场系统为准</div>';
+  $('#v-report').innerHTML = h;
+  bindAcc();
+  $('#repChips').querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{reportTab=b.dataset.rt;renderReport();});
+}
+
+/* =========================================================
+   报错页
+   ========================================================= */
+let errScene = 'all';
+function renderError(){
+  let h = '<div class="callout"><span class="k">先认现象，再动手</span>'
+        + '在报错原文里抓关键词（钢网 / 刮刀 / 工序 / 序号 / 工单 / 包装箱 / 重量…），对照下面的现象找原因和解决办法。解决不了，带报错原文找技术。</div>';
+  h += '<div class="chips" id="errChips">'+D.scenes.map(s=>
+     '<button class="chip'+(errScene===s.k?' on':'')+'" data-es="'+s.k+'">'+s.n+'</button>').join('')+'</div>';
+  const list = D.errors.filter(e=>errScene==='all'||e.scene===errScene);
+  h += '<section class="seg"><div class="seg-h"><i></i><b>错误信息对照</b><em>'+list.length+' 条</em></div>';
+  list.forEach(e=>{
+    h += '<div class="item" data-item="'+e.id+'">'
+       + '<button class="ih" data-toggle><div class="t"><b>'+esc(e.t)+'</b>'
+       + '<div class="meta">'+scopeTags(e.scope)+'</div></div>'
+       + '<svg class="caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'
+       + '<div class="ib">'
+       + '<div class="row"><div class="k">报错</div><div class="v"><div class="code">'+esc(e.msg)+'</div>'
+       + '<button class="copybtn" data-copy="'+esc(e.id)+'">复制报错原文</button></div></div>'
+       + '<div class="row"><div class="k">原因</div><div class="v kv-bad">'+esc(e.cause)+'</div></div>'
+       + '<div class="row"><div class="k">解决</div><div class="v kv-ok">'+esc(e.fix)+'</div></div>'
+       + '<div class="row"><div class="k">适用</div><div class="v">'+scopeTags(e.scope)+'</div></div>'
+       + '</div></div>';
+  });
+  h += '</section>';
+  h += '<div class="callout blue"><span class="k">还搞不定？</span>把 ① SN ② 工单号 ③ 线别/工位 ④ 工序 ⑤ 报错原文 发给技术，并说明已经做过的操作。</div>';
+  $('#v-error').innerHTML = h;
+  bindAcc();
+  $('#errChips').querySelectorAll('[data-es]').forEach(b=>b.onclick=()=>{errScene=b.dataset.es;renderError();});
+}
+
+/* =========================================================
+   搜索
+   ========================================================= */
+function buildIndex(){
+  const idx = [];
+  D.overview.items.forEach((it,i)=>idx.push({type:'o',label:'MES作用',title:it.t,text:it.t+' '+it.d,target:{tab:'home',id:'ov'+i}}));
+  D.flows.forEach(f=>{
+    idx.push({type:'f',label:'流程',title:f.name,text:f.name+' '+f.tag+' '+f.intro,target:{tab:'flow'}});
+    f.segs.forEach(sg=>idx.push({type:'f',label:'流程',title:sg.name+' · '+f.name,text:sg.name+' '+sg.steps.map(s=>s.n+' '+(s.d||'')).join(' '),target:{tab:'flow'}}));
+  });
+  D.prep.groups.forEach(g=>idx.push({type:'f',label:'准备',title:'上线前准备 · '+g.name,text:g.name+' '+g.steps.map(s=>s.n).join(' '),target:{tab:'flow'}}));
+  D.howto.forEach(it=>idx.push({type:'q',label:'操作',title:it.title,text:it.title+' '+it.sub+' '+it.path.join(' ')+' '+it.steps.join(' ')+' '+it.see.join(' '),target:{tab:'query',id:it.id}}));
+  D.reports.forEach(r=>idx.push({type:'r',label:'报表',title:r.code+' · '+r.name,text:[r.code,r.name,r.g,r.path.join(' '),r.what,r.filters.join(' ')].join(' '),target:{tab:'report',id:r.id}}));
+  D.errors.forEach(e=>idx.push({type:'e',label:'报错',title:e.t,text:[e.t,e.msg,e.cause,e.fix,e.scope].join(' '),target:{tab:'error',id:e.id}}));
+  return idx;
+}
+const INDEX = buildIndex();
+
+function renderSearch(q){
+  const qq = q.trim().toLowerCase();
+  const terms = qq.split(/\s+/).filter(Boolean);
+  const hits = INDEX.map(it=>{
+    const hay = (it.title+' '+it.text).toLowerCase();
+    let score = 0;
+    terms.forEach(t=>{
+      const c = hay.split(t).length-1;
+      if(c>0) score += c + (it.title.toLowerCase().includes(t)?6:0);
+    });
+    return {it,score};
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+
+  let h = '';
+  if(!hits.length){
+    h = '<div class="empty"><b>没找到「'+esc(q)+'」</b>试试更短的关键词：钢网、刮刀、漏站、WIP、称重、QHold、包装箱、栈板、工单</div>';
+  } else {
+    h = '<div class="seg-h" style="margin-bottom:10px"><i></i><b>找到 '+hits.length+' 条</b><em>共 '+hits.length+' 条结果</em></div>';
+    hits.slice(0,60).forEach(({it})=>{
+      const snip = it.text.replace(/\s+/g,' ').slice(0,90);
+      h += '<button class="res" data-tab="'+(it.target?it.target.tab:'home')+'" data-id="'+((it.target&&it.target.id)||'')+'">'
+         + '<span class="rt '+it.type+'">'+it.label+'</span>'
+         + '<span class="rb"><b>'+hl(it.title,q)+'</b><small>'+hl(snip,q)+'</small></span></button>';
+    });
+  }
+  $('#v-search').innerHTML = h;
+  $('#v-search').querySelectorAll('.res').forEach(b=>b.onclick=()=>{
+    const tab=b.dataset.tab, id=b.dataset.id;
+    setTab(tab);
+    if(id) openItem(id);
+  });
+}
+
+function openItem(id){
+  setTimeout(()=>{
+    const el = document.querySelector('[data-item="'+id+'"]');
+    if(!el) return;
+    el.classList.add('open');
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+    el.classList.add('flash');
+    setTimeout(()=>el.classList.remove('flash'),1400);
+  },60);
+}
+
+/* =========================================================
+   交互绑定 & 路由
+   ========================================================= */
+function bindAcc(){
+  document.querySelectorAll('[data-toggle]').forEach(b=>{
+    if(b.dataset.bound) return;
+    b.dataset.bound='1';
+    b.onclick=()=>b.closest('.item').classList.toggle('open');
+  });
+  document.querySelectorAll('[data-copy]').forEach(b=>{
+    if(b.dataset.bound) return;
+    b.dataset.bound='1';
+    b.onclick=e=>{
+      e.stopPropagation();
+      const it = D.errors.find(x=>x.id===b.dataset.copy);
+      if(it) copyText(it.msg,b);
+    };
+  });
+}
+
+const VIEWS = {home:'v-home',flow:'v-flow',query:'v-query',report:'v-report',error:'v-error',search:'v-search'};
+let curTab = 'home';
+function setTab(tab){
+  curTab = tab;
+  Object.keys(VIEWS).forEach(k=>{ $('#'+VIEWS[k]).classList.toggle('on', k===tab); });
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  if(tab==='flow') renderFlow();
+  if(tab==='query') renderQuery();
+  if(tab==='report') renderReport();
+  if(tab==='error') renderError();
+  if(tab!=='search'){ $('#q').value=''; $('#clearQ').classList.remove('show'); }
+  window.scrollTo({top:0,behavior:'auto'});
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+
+let tmr=null;
+$('#q').addEventListener('input',e=>{
+  const q = e.target.value;
+  $('#clearQ').classList.toggle('show', q.length>0);
+  clearTimeout(tmr);
+  tmr = setTimeout(()=>{
+    if(!q.trim()){
+      Object.keys(VIEWS).forEach(k=>{ $('#'+VIEWS[k]).classList.toggle('on', k===curTab); });
+      document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===curTab));
+      return;
+    }
+    Object.keys(VIEWS).forEach(k=>{ $('#'+VIEWS[k]).classList.toggle('on', k==='search'); });
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+    renderSearch(q);
+  },140);
+});
+$('#clearQ').onclick=()=>{ $('#q').value=''; $('#clearQ').classList.remove('show'); setTab(curTab); };
+
+/* 首次渲染 */
+renderHome();
+
+/* 注册 Service Worker：装到主屏后断网也能用 */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){ /* file:// 下会失败，忽略 */ });
+  });
+}
+</script>
+</body>
+</html>
